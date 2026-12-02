@@ -1,0 +1,55 @@
+#lang curly-fn racket
+
+(require srfi/9)
+
+(define-record-type <pure>
+  (pure value)
+  pure?
+  (value pure-value))
+
+(define-record-type <impure>
+  (impure expression procedure)
+  impure?
+  (expression impure-expression)
+  (procedure  impure-procedure))
+
+(define-record-type <reset>
+  (reset expression)
+  reset?
+  (expression reset-expression))
+
+(define-record-type <shift>
+  (shift procedure)
+  shift?
+  (procedure shift-procedure))
+
+(define (evaluate expression)
+  #| Interpreter version of the monad |#
+
+  (define (evaluate continuation expression)
+    (cond ((pure? expression)
+           (let ((value (pure-value expression)))
+             (continuation value)))
+
+          ((impure? expression)
+           (let ((expression (impure-expression expression))
+                 (procedure  (impure-procedure  expression)))
+             (evaluate (lambda (value)
+                         (let ((expression (procedure value)))
+                           (evaluate continuation expression)))
+                       expression)))
+
+          ((reset? expression)
+           (let ((expression (reset-expression expression)))
+             (let ((value (evaluate (lambda (value) value) expression)))
+               (continuation value))))
+
+          ((shift? expression)
+           (let ((procedure (shift-procedure expression)))
+             (let ((expression (procedure continuation)))
+               (evaluate (lambda (value) value) expression))))
+
+          (else
+           (error "Invalid Expression" expression))))
+
+  (evaluate (lambda (value) value) expression))

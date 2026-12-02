@@ -64,9 +64,6 @@
      
      (define init 0)
 
-     ;; (define (Writer-bind** expr)
-     ;;  (shift k (Writer-bind (with-output-capture expr) k)))
-
      (let* ((a (Writer-bind* (add5 init 0)))
             (a (Writer-bind* (add5 a 1)))
             (a (Writer-bind* (add5 a 2)))

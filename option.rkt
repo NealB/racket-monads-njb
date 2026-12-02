@@ -1,7 +1,8 @@
 #lang racket
 (require racket/control)
 ;(require "../racket-utilities/utilities-dev.rkt")
-(require racket-monads-njb/state racket-utilities-njb/utilities-dev)
+(require racket-monads-njb/pipe racket-utilities-njb/utilities-dev)
+(require (for-syntax syntax/parse))
 
 (provide Some Error Option-return Option-bind Option-return* wrap-exception)
 
@@ -20,18 +21,12 @@
 (define (quotient-option x y)
   (Some (quotient x y)))
 
-(define (Option-return v) (Some v))
-
+(define Option-return Some)
 
 (define (Option-bind m f)
-  (~> m
-      (match-λ ((Some x) (Some (f x)))
-               ((Error msg) (Error msg)))
-         
-      (match-λ ((Some (Some x)) (Some x))
-               ((Some (Error msg)) (Error msg))
-               ((var x) x))
-      !))
+  (match m
+    [(Some x) (f x)]
+    [(Error _) m]))
 
 (define-syntax-rule (Option-return* ((vname vexpr) ...) exprs ...)
   (reset (let ((vname vexpr) ...) exprs ...)))
@@ -42,6 +37,9 @@
       ((exn? (λ (e) (Error (exn-message e)))))
     (thunk)))
 
+(define-syntax-rule (Option-let! expr)
+  (shift k (Option-bind expr k)))
+
 
 (define-namespace-anchor nsa)
 (define ns (namespace-anchor->namespace nsa))
@@ -49,15 +47,15 @@
 ;; testing...................
 (module+ main
   (define results1
-    (Option-return* ((a 8000))
+    (Option-return*
+     ((a 8000))
 
-      (define fvalue
-        (for/fold ((acc #f))
-                  ((divisor (in-list '(1 5 1 7 3))))
-     
-          (shift k (Option-bind (wrap-exception (thapply quotient-option a divisor)) k))))
+     (define fvalue
+       (for/fold ((acc #f))
+                 ((divisor (in-list '(1 5 1 7 3))))
+         (Option-let! (wrap-exception (thapply quotient-option a divisor)))))
 
-      (Option-return fvalue)))
+     (Option-return fvalue)))
   
   
   (printf "~%Return from Option: results = ~a~%" results1)

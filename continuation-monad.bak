@@ -1,0 +1,43 @@
+#lang racket
+(require racket-monads-njb/macro-monads-def
+         racket-utilities-njb/utilities-dev)
+
+
+(define (Cont-return x)
+  (λ (k)
+    (k x)))
+
+(define (Cont-bind m f)
+  (λ (k)
+    (m (λ (x)
+         ((f x) k)))))
+
+(define (Cont-run m [k identity])
+  (m k))
+
+(define (Cont-call/cc f)
+  (λ (k)
+    ((f (λ (x)
+          (λ (ignored-k)
+            (k x))))
+     k)))
+
+
+
+
+(define computation
+  (Cont-bind (Cont-return 10)
+    (λ (x)
+      (Cont-bind (Cont-return (* x 2))
+        (λ (y)
+          (Cont-return (+ y 5)))))))
+
+;(monad-chain
+ 
+
+
+(Cont-run computation)
+;; 25
+
+(Cont-run computation number->string)
+;; "25"

@@ -1,41 +1,34 @@
 #lang racket
 (require racket/control)
+(require racket-utilities-njb/utilities-dev)
 
-(define (~> . args) (apply compose (reverse (map (λ (el) (if (procedure? el) el (const el))) args))))
+(struct State-pair (state value)
+  #:transparent
+  #:methods gen:custom-write
+  [(define (write-proc data port mode)
+     (match-let (((State-pair state value) data))
+     (fprintf port "State: ~a; Value: ~a" state value)))])
 
-(define (StateValue state value)
-  `((state . ,state) (value . ,value)))
-
-(define (get-assoc-element key) (curry assoc key))
-(define get-assoc-state (get-assoc-element 'state))
-(define get-assoc-value (get-assoc-element 'value))
-
-(define get-state (~> get-assoc-state cdr))
-(define get-value (~> get-assoc-value cdr))
 
 (define (State-return value)
-  (λ (s) (StateValue s value)))
+  (λ (s) (State-pair s value)))
 
 (define (State-bind ma func)
   (λ (state)
-    (let* ((sv (ma state))
-           (mb ((~> (get-value sv) func)))
-           (sv* ((~> (get-state sv) mb))))
-      sv*)))
+    (match-let* (((State-pair newState value) (ma state))
+                 (mb (func value)))
+      (mb newState))))
 
 
-(define (State-put v)
-  (λ (s) (StateValue v v)))
-
-(define (State-get)
-  (λ (s) (StateValue s s)))
-
-(define (State-run ma initialState)
+(define (State-run ma (initialState #f))
   (ma initialState))
-
+   
 (define (State-modify func)
   (λ (s)
     (let ((next-s (func s)))
-      (StateValue next-s next-s))))
-     
-(provide StateValue get-state get-value State-bind State-return State-get State-put State-run State-modify)
+      (State-pair next-s next-s))))
+
+(provide State-pair
+         State-bind State-return
+         State-run State-modify)
+
