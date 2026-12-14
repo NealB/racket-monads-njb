@@ -25,19 +25,6 @@
  (define-syntax-rule (Cont-bind! prev)
    (shift k (Cont-bind prev k)))
 
-;;;;;;;;;;;;;;
-
-(define Identity
-        (monad values (λ (m f) (f m))))
-  
-(define Maybe
-        (monad (λ (x) (list 'just x))
-               (λ (m f) (if (eq? m 'nothing) 'nothing (f (cadr m))))))
-  
-(define Result
-        (monad (λ (x) (cons 'ok x))
-               (λ (m f) (if (eq? (car m) 'ok) (f (cdr m)) m))))
-
 ;;;;;;;;;;;;;
  
 (define-syntax mdo    (make-rename-transformer (syntax reset)))
